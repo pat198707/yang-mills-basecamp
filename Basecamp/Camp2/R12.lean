@@ -9,7 +9,7 @@ can compile it against the official statement module. It is **not** submitted an
 the working copy that carries everything proved after the submitted reduction R2:
 
 * the R2 reduction itself (same two hypotheses `H1`, `H2` and the same `main` as `Camp1/R2.lean`);
-* **camp 2**: identification lemmas for the analytic continuation of a reconstructed hierarchy:
+* identification lemmas (camp 2.5 in the README) for the analytic continuation of a reconstructed hierarchy:
   `q7_n1_continuation_eq` (n = 1 from Wightman data), `q41_n1_euclid_unique`,
   `q41_n2_euclid_unique` (n ≤ 2 from Euclidean data) and `q42_euclid_unique` (every n);
   partial n = 2 boundary-value steps (sections Q8…);

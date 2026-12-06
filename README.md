@@ -28,10 +28,32 @@ the remaining climb is clearly mapped:
 
 | Camp | What it is | Status |
 |---|---|---|
-| 1 | Reduction **R2**: the formal statement follows from two hypotheses, `H1` (existence + clustering, the open core) and `H2` (clustering ⇒ spectral gap). Submitted to Left to Solve, receipt [r/46486](https://lefttosolve.com/r/46486). | done |
-| 2 | Identification lemmas: the analytic continuation of a reconstructed theory is fixed by its Wightman data (n = 1) and by its Euclidean correlations (n ≤ 2, and in fact every n). | done |
-| 2.5 | Candidate sub-reduction **R2.H2.R1-v2**: `H2` follows from a growth bound (A) on the continuation plus an analytic step (B). (A) is open. | done (as a reduction; (A) open) |
+| 1 | Exploration (5 Dec 2026): the formal statement mapped and a first reduction compiled against it. Not published here. | done |
+| 2 | Reduction **R2**: the formal statement follows from two hypotheses, `H1` (existence + clustering, the open core) and `H2` (clustering ⇒ spectral gap). Submitted to Left to Solve, receipt [r/46486](https://lefttosolve.com/r/46486). | done |
+| 2.5 | `H2` split into an open growth bound (A) and a provable analytic step (B): candidate sub-reduction **R2.H2.R1-v2**, together with the identification lemmas it builds on (see "What is proved about the continuation" below). | done (as a reduction; (A) open) |
 | 3 | Prove the analytic step (B) from general analysis lemmas. | in progress (table below) |
+
+### What is proved about the continuation, and what is not
+
+A reconstructed theory comes with an analytic continuation of its correlation functions to complex
+times (the "ordered tube"). Two different questions can be asked about it:
+
+1. **Is the continuation fixed by the Euclidean (imaginary-time) correlations?** Yes, for every number
+   of points n. `q42_euclid_unique` proves: if two reconstructed hierarchies have the same selected
+   Euclidean n-point correlations at all time-ordered points, their continuations agree on the whole
+   ordered tube, for every spatial configuration. (`q41_n1_euclid_unique` and `q41_n2_euclid_unique`
+   are the earlier n = 1 and n = 2 cases.) This is the identity theorem: the imaginary-time points are
+   a set of uniqueness inside the tube. It says nothing about real times.
+2. **Is the continuation fixed by its real-time (Wightman) boundary values?** This is
+   *boundary-value uniqueness*, and it is what `H2` needs.
+   - n = 1: proved, with no extra hypothesis (`q7_n1_continuation_eq`).
+   - n = 2: the route is mapped and partly in Lean under a growth bound; the missing analytic pieces
+     are the camp 3 lemmas below. Not finished.
+   - n ≥ 3: **open**. Camp 3 aims to prove it assuming the growth bound (A) (that is the analytic
+     step (B)); without (A) it is not proved for any n ≥ 2.
+
+So no result here says that Euclidean data, or anything else, determines the real-time theory for
+n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not question 2.
 
 ## Camp 3: per-lemma status
 
@@ -71,10 +93,12 @@ B1 is a short corollary of the existing Chernoff bound; B3b+ and B3c are too spe
 
 **Layout**
 
-- `Basecamp/Camp1/R2.lean`: reduction R2 as submitted (receipt r/46486). Docstrings added here;
+Folder names are file groups, not camp numbers (the camps were renumbered after the folders were made):
+
+- `Basecamp/Camp1/R2.lean`: camp 2, reduction R2 as submitted (receipt r/46486). Docstrings added here;
   statements and proofs unchanged.
 - `Basecamp/Camp2/R12.lean`: working copy in reduction format (not submitted). It contains R2 again plus
-  everything for camps 2 and 2.5 and B2. Key results: `q7_n1_continuation_eq`, `q41_n2_euclid_unique`,
+  everything for camp 2.5 (the identification lemmas and the sub-reduction) and B2. Key results: `q7_n1_continuation_eq`, `q41_n2_euclid_unique`,
   `q42_euclid_unique`, `q9b_R1v2_main`. It is in reduction format only so that the official checker can
   compile it against the statement module (that module's lint allows no new definitions, which is why
   some objects appear as existence lemmas).
@@ -84,9 +108,10 @@ B1 is a short corollary of the existing Chernoff bound; B3b+ and B3c are too spe
   on its own** (the checker rejects a reduction of `R2.H2` as an unknown target); its content compiles
   as `q9b_R1v2_main` in `R12.lean`.
 
-**Honest gaps.** (A) (temperate growth of the continuation near the real edge) is open; it is equivalent
-to the boundary-value-uniqueness gap. (B) still needs B3c+, B4 and B5, and n ≥ 3 boundary-value
-uniqueness. `H1` of R2 is the open core of the Millennium problem.
+**Honest gaps.** (A) (temperate growth of the continuation near the real edge) is open; it is the
+missing input for boundary-value uniqueness when n ≥ 2 (an obstacle we identified, not a proved equivalence). (B) still needs B3c+, B4 and B5; B4 and B5 are where
+boundary-value uniqueness for n ≥ 2 (under (A)) gets proved. Euclidean uniqueness (`q42_euclid_unique`,
+every n) is proved and is not a gap. `H1` of R2 is the open core of the Millennium problem.
 
 **Versions** (`pins.env`): Lean v4.33.1, Mathlib `0df444a`, through
 [formal-conjectures](https://github.com/google-deepmind/formal-conjectures) `9097e2f`; Left to Solve
