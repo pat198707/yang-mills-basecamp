@@ -1,0 +1,64 @@
+name: compile
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: read pins
+        run: grep -E '^[A-Z_]+=' pins.env >> "$GITHUB_ENV"
+      - name: Left to Solve checker + statements at the pinned commit (sparse)
+        run: |
+          mkdir up && cd up && git init -q && git remote add origin https://github.com/lefttosolve2/open-math-agents
+          for i in 1 2 3 4 5; do git fetch -q --depth 1 --filter=blob:none origin "$OMA_COMMIT" && break; sleep $((i*20)); done
+          git sparse-checkout set tools data statements reductions && git checkout -q FETCH_HEAD
+          git log -1 --format='open-math-agents %h %ci'
+      - name: elan
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: formal-conjectures (Lean + Mathlib) at the pinned commit
+        run: |
+          mkdir fc && cd fc && git init -q && git remote add origin https://github.com/google-deepmind/formal-conjectures
+          git fetch -q --depth 1 origin "$FC_COMMIT" && git checkout -q FETCH_HEAD && cat lean-toolchain
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.elan
+            fc/.lake
+          key: fc-${{ env.FC_COMMIT }}
+      - name: Mathlib cache
+        working-directory: fc
+        run: lake exe cache get 2>&1 | tail -2
+      - name: compile pure-Mathlib files (Camp 3)
+        run: |
+          fail=0
+          for f in Basecamp/Camp3/*.lean; do
+            echo "::group::$f"
+            out=$(cd fc && timeout 1500 lake env lean "$GITHUB_WORKSPACE/$f" 2>&1); r=$?
+            echo "$out"; echo "::endgroup::"
+            if [ $r -ne 0 ] || grep -q "declaration uses 'sorry'" <<<"$out"; then echo "::error file=$f::FAILED (rc=$r)"; fail=1
+            else echo "OK $f"; echo "- ✅ \`$f\`" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+          exit $fail
+      - name: compile reductions with the official Left to Solve checker (Camps 1, 2, 2.5)
+        run: |
+          fail=0; T=wpc-yang-mills-existence-and-mass-gap
+          for pair in "Basecamp/Camp1/R2.lean:reductions/$T.R2.lean" "Basecamp/Camp2/R12.lean:reductions/$T.R12.lean"; do
+            src=${pair%%:*}; dst=${pair#*:}; cp "$src" "up/$dst"; rm -f "$RUNNER_TEMP/v.json"
+            echo "::group::$src"
+            out=$(cd up && OMA_FC="$GITHUB_WORKSPACE/fc" timeout 1500 tools/check.sh "$dst" "$RUNNER_TEMP/v.json" 2>&1); r=$?
+            echo "$out" | tail -150; echo "::endgroup::"
+            v=$(python3 -I -c 'import json,sys;print(json.load(open(sys.argv[1])).get("verdict",""))' "$RUNNER_TEMP/v.json" 2>/dev/null)
+            echo "$src -> verdict=$v rc=$r"
+            if [ "$v" != accepted ]; then echo "::error file=$src::verdict=$v rc=$r"; fail=1
+            else echo "- ✅ \`$src\` (checker verdict: accepted)" >> "$GITHUB_STEP_SUMMARY"; fi
+          done
+          exit $fail
