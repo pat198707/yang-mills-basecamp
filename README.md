@@ -31,7 +31,8 @@ the remaining climb is clearly mapped:
 | 1 | Exploration (5 Dec 2026): the formal statement mapped and a first reduction compiled against it. Not published here. | done |
 | 2 | Reduction **R2**: the formal statement follows from two hypotheses, `H1` (existence + clustering, the open core) and `H2` (clustering ⇒ spectral gap). Submitted to Left to Solve, receipt [r/46486](https://lefttosolve.com/r/46486). | done |
 | 2.5 | `H2` split into an open growth bound (A) and a provable analytic step (B): candidate sub-reduction **R2.H2.R1-v2**, together with the identification lemmas it builds on (see "What is proved about the continuation" below). | done (as a reduction; (A) open) |
-| 3 | Prove the analytic step (B) from general analysis lemmas. | in progress (table below) |
+| 3a | The analytic step (B) for n ≤ 2 points, with the Wightman continuation F_W (P1, not yet available in Mathlib) taken as an explicit, named hypothesis. Built from the camp-3 lemmas in the table below. | in progress |
+| 3 | The full analytic step (B): including a proof of P1 and boundary-value uniqueness for n ≥ 3 (several-variable; no argument we trust yet). | open |
 
 ### What is proved about the continuation, and what is not
 
