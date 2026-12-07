@@ -72,6 +72,7 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | B4a | du Bois-Reymond lemma, any order | `Basecamp/Camp3/B4a_DuBoisReymond.lean` | compiled |
 | B4 | One-variable boundary-value uniqueness under the (A) bound | `Basecamp/Camp3/B4_BoundaryValueUniqueness.lean` | compiled |
 | B5 | Assembly of B1–B4 with camps 2/2.5 into "(A) ⇒ H2" | — | open |
+| C1 | see file header | `Basecamp/Camp3/C1_DenseToAll.lean` | compiled |
 <!-- STATUS-TABLE:END -->
 
 "compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
