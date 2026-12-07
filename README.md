@@ -67,9 +67,9 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | B3b | Primitives on rectangles (Mathlib has only balls) | `Basecamp/Camp3/B3b_RectanglePrimitive.lean` | compiled |
 | B3b+ | Iterated primitives of `K·y^(-N)`-bounded holomorphic functions are continuous up to the edge | `Basecamp/Camp3/B3bPlus_IteratedEdge.lean` | compiled |
 | B3c | Slice step: tensor tests kill each partial pairing (integrable case) | `Basecamp/Camp3/B3c_Slice.lean` | compiled |
-| B3c+ | Tensor tests determine a locally integrable function | — | in progress |
+| B3c+ | Tensor tests determine a locally integrable function | `Basecamp/Camp3/B3cPlus_TensorTests.lean` | compiled |
 | B4a | du Bois-Reymond lemma, any order | `Basecamp/Camp3/B4a_DuBoisReymond.lean` | compiled |
-| B4 | One-variable boundary-value uniqueness under the (A) bound | — | open |
+| B4 | One-variable boundary-value uniqueness under the (A) bound | `Basecamp/Camp3/B4_BoundaryValueUniqueness.lean` | compiled |
 | B5 | Assembly of B1–B4 with camps 2/2.5 into "(A) ⇒ H2" | — | open |
 <!-- STATUS-TABLE:END -->
 
