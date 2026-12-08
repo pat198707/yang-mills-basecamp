@@ -73,6 +73,7 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | B4 | One-variable boundary-value uniqueness under the (A) bound | `Basecamp/Camp3/B4_BoundaryValueUniqueness.lean` | compiled |
 | B5 | Assembly of B1–B4 with camps 2/2.5 into "(A) ⇒ H2" | — | open |
 | C1 | Camp 3a piece P7: an operator killing the vacuum and a set dense in its complement is zero; spectral measures vanishing there vanish everywhere (drafted by ChatGPT, machine-checked) | `Basecamp/Camp3/C1_DenseToAll.lean` | compiled |
+| C2 | see file header | `Basecamp/Camp3/C2_LaplaceGlue.lean` | compiled |
 <!-- STATUS-TABLE:END -->
 
 "compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
