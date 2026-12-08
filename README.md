@@ -29,7 +29,7 @@ the remaining climb is clearly mapped:
 | Camp | What it is | Status |
 |---|---|---|
 | 1 | Exploration (5 Dec 2026): the formal statement mapped and a first reduction compiled against it. Not published here. | done |
-| 2 | Reduction **R2**: the formal statement follows from two hypotheses, `H1` (existence + clustering, the open core) and `H2` (clustering ⇒ spectral gap). Submitted to Left to Solve, receipt [r/46486](https://lefttosolve.com/r/46486). | done |
+| 2 | Reduction **R2**: the formal statement follows from two hypotheses, `H1` (existence + clustering, the open core) and `H2` (clustering ⇒ spectral gap). R2 proven in our repo; the site already had another version, no credit (receipt [r/46486](https://lefttosolve.com/r/46486): rejected as "already on main (a different version)"). | done (in this repo; no site credit) |
 | 2.5 | `H2` split into an open growth bound (A) and a provable analytic step (B): candidate sub-reduction **R2.H2.R1-v2**, together with the identification lemmas it builds on (see "What is proved about the continuation" below). | done (as a reduction; (A) open) |
 | 3a | The analytic step (B) for n ≤ 2 points, with the Wightman continuation F_W (P1, not yet available in Mathlib) taken as an explicit, named hypothesis. Built from the camp-3 lemmas in the table below. | in progress |
 | 3 | The full analytic step (B): including a proof of P1 and boundary-value uniqueness for n ≥ 3 (several-variable; no argument we trust yet). | open |
@@ -73,7 +73,7 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | B4 | One-variable boundary-value uniqueness under the (A) bound | `Basecamp/Camp3/B4_BoundaryValueUniqueness.lean` | compiled |
 | B5 | Assembly of B1–B4 with camps 2/2.5 into "(A) ⇒ H2" | — | open |
 | C1 | Camp 3a piece P7: an operator killing the vacuum and a set dense in its complement is zero; spectral measures vanishing there vanish everywhere (drafted by ChatGPT, machine-checked) | `Basecamp/Camp3/C1_DenseToAll.lean` | compiled |
-| C2 | see file header | `Basecamp/Camp3/C2_LaplaceGlue.lean` | compiled |
+| C2 | Camp 3a piece P4: Laplace decay `K e^{-mr}` after removing the vacuum atom at 0 ⇒ no mass in `(0, m)` (drafted by ChatGPT, small fixes by Claude, machine-checked) | `Basecamp/Camp3/C2_LaplaceGlue.lean` | compiled |
 <!-- STATUS-TABLE:END -->
 
 "compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
@@ -98,8 +98,8 @@ B1 is a short corollary of the existing Chernoff bound; B3b+ and B3c are too spe
 
 Folder names are file groups, not camp numbers (the camps were renumbered after the folders were made):
 
-- `Basecamp/Camp1/R2.lean`: camp 2, reduction R2 as submitted (receipt r/46486). Docstrings added here;
-  statements and proofs unchanged.
+- `Basecamp/Camp1/R2.lean`: camp 2, reduction R2 as submitted (receipt r/46486, rejected by the site because
+  another version of R2 was already on main; no credit). Docstrings added here; statements and proofs unchanged.
 - `Basecamp/Camp2/R12.lean`: working copy in reduction format (not submitted). It contains R2 again plus
   everything for camp 2.5 (the identification lemmas and the sub-reduction) and B2. Key results: `q7_n1_continuation_eq`, `q41_n2_euclid_unique`,
   `q42_euclid_unique`, `q9b_R1v2_main`. It is in reduction format only so that the official checker can
@@ -145,9 +145,10 @@ Nearly all Lean code and text here was written by AI:
 
 - **Claude** agents (Anthropic: Claude Opus and Claude Sonnet models, run through Claude Code) wrote
   the reductions, proofs, docstrings and this README, and ran the compile checks.
-- **Other AI systems** (among them Google Gemini, xAI Grok and Mistral) received self-contained prompt
-  packs and gave strategy advice and first drafts. B4a is a repaired version of a Gemini draft. No
-  outside draft compiled unchanged; each one was fixed by Claude and compiled here.
+- **Other AI systems** (among them OpenAI ChatGPT, Google Gemini, xAI Grok and Mistral) received self-contained prompt
+  packs and gave strategy advice and first drafts. B4a is a repaired version of a Gemini draft. C1
+  (ChatGPT) compiled unchanged; every other outside draft (among them C2, ChatGPT) was fixed by Claude and
+  compiled here.
 - **Correctness comes from the Lean kernel**, not from trusting any AI: a file counts only once it
   compiles with no `sorry` and no new axioms. What a statement *means*, and whether a hypothesis is the
   right one, is human judgement and can still be wrong. Please report issues.
