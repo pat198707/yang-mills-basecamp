@@ -75,6 +75,7 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | C1 | Camp 3a piece P7: an operator killing the vacuum and a set dense in its complement is zero; spectral measures vanishing there vanish everywhere (drafted by ChatGPT, machine-checked) | `Basecamp/Camp3/C1_DenseToAll.lean` | compiled |
 | C2 | Camp 3a piece P4: Laplace decay `K e^{-mr}` after removing the vacuum atom at 0 ⇒ no mass in `(0, m)` (drafted by ChatGPT, small fixes by Claude, machine-checked) | `Basecamp/Camp3/C2_LaplaceGlue.lean` | compiled |
 | C3 | see file header | `Basecamp/Camp3/C3_TensorApproximation.lean` | compiled |
+| C4 | see file header | `Basecamp/Camp3/C4_TwoPointGlue.lean` | compiled |
 <!-- STATUS-TABLE:END -->
 
 "compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
