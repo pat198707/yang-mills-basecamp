@@ -1,4 +1,10 @@
 import Mathlib
+/-! # C4a part 6: an edge bound linear in the parameter constant (camp 3, pure Mathlib)
+
+The edge-extended `(N+1)`-st explicit iterated primitive of part 5 is bounded on the closed-in-`x`
+rectangle `[A', B'] ×ℂ [0, h)` by `K a * Γ`, where `Γ` depends only on the geometry and the exponent.
+This is the dominating bound needed for dominated convergence under the parameter integral.
+Parts 1-5 are repeated unchanged below so the file is self-contained. -/
 /-! # C4a part 5: the explicit iterated primitive extends continuously to the edge (camp 3, pure Mathlib)
 
 After `N` steps of the explicit iterated wedge primitive the edge exponent has dropped below 1 (part 4).
@@ -1039,6 +1045,159 @@ theorem iterPrim_edge_continuousOn {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α�
 end C4a5
 end C4a5part
 
+section C4a6part
+open Complex Set MeasureTheory intervalIntegral
+
+namespace C4a6
+
+variable {X : Type*}
+
+/-- Top-line bound for heights `y ∈ [c', c₂]`, only `0 ≤ α` needed (the exponent may be below 1). -/
+theorem norm_upper_le' {A B c A' B' c' c₂ α K x₀ : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c))
+    (hA : A < A') (hB : B' < B) (hc' : c' ∈ Ioo 0 c) (hc₂ : c₂ < c) (hα : 0 ≤ α) (hK : 0 ≤ K)
+    (hx₀ : x₀ ∈ Icc A' B') (hG0 : G (x₀ + c' * I) = 0)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ∀ x ∈ Icc A' B', ∀ y ∈ Icc c' c₂,
+      ‖G (x + y * I)‖ ≤ K * c' ^ (-α) * ((B' - A') + (c₂ - c')) := by
+  have hxR : ∀ x ∈ Icc A' B', x ∈ Ioo A B := fun x hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  intro x hx y hy
+  have hy' : y ∈ Ioo 0 c := ⟨lt_of_lt_of_le hc'.1 hy.1, lt_of_le_of_lt hy.2 hc₂⟩
+  have hftc := C4a3.vertical_ftc hG hgc (hxR x hx) hy' hc'
+  have hKc : 0 ≤ K * c' ^ (-α) := mul_nonneg hK (Real.rpow_nonneg hc'.1.le _)
+  have htop : ‖G (x + c' * I)‖ ≤ K * c' ^ (-α) * (B' - A') := by
+    refine (C4a3.norm_top_le hG hgc (hxR x₀ hx₀) (hxR x hx) hc' hG0 hb).trans ?_
+    apply mul_le_mul_of_nonneg_left _ hKc
+    rw [abs_le]; constructor <;> linarith [hx.1, hx.2, hx₀.1, hx₀.2]
+  have hint : ‖∫ t in y..c', g (x + t * I)‖ ≤ K * c' ^ (-α) * |c' - y| := by
+    apply intervalIntegral.norm_integral_le_of_norm_le_const
+    intro t ht
+    have ht1 : t ∈ uIcc y c' := uIoc_subset_uIcc ht
+    rw [uIcc_of_ge hy.1] at ht1
+    have ht' : t ∈ Ioo 0 c := ⟨lt_of_lt_of_le hc'.1 ht1.1, lt_of_le_of_lt (ht1.2.trans hy.2) hc₂⟩
+    have h1 := hb _ (C4a3.mem_rect (hxR x hx) ht')
+    simp only [add_im, ofReal_im, mul_im, ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero,
+      zero_add] at h1
+    refine h1.trans (mul_le_mul_of_nonneg_left ?_ hK)
+    exact Real.rpow_le_rpow_of_nonpos hc'.1 ht1.1 (by linarith)
+  have hcy : |c' - y| ≤ c₂ - c' := by rw [abs_le]; constructor <;> linarith [hy.1, hy.2]
+  rw [hftc]
+  calc ‖G (x + c' * I) - I * ∫ t in y..c', g (x + t * I)‖
+      ≤ ‖G (x + c' * I)‖ + ‖I * ∫ t in y..c', g (x + t * I)‖ := norm_sub_le _ _
+    _ = ‖G (x + c' * I)‖ + ‖∫ t in y..c', g (x + t * I)‖ := by rw [norm_mul, norm_I, one_mul]
+    _ ≤ K * c' ^ (-α) * (B' - A') + K * c' ^ (-α) * (c₂ - c') :=
+        add_le_add htop (hint.trans (mul_le_mul_of_nonneg_left hcy hKc))
+    _ = K * c' ^ (-α) * ((B' - A') + (c₂ - c')) := by ring
+
+/-- α < 1: the vertical integral from height `y > 0` up to `h` is bounded uniformly in `y`. -/
+theorem norm_vert_le {A B c x y h α K : ℝ} {g : ℂ → ℂ} (hx : x ∈ Ioo A B) (hy : 0 < y)
+    (hyh : y ≤ h) (hh : h < c) (hα : α < 1) (hK : 0 ≤ K)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ‖∫ t in y..h, g (x + t * I)‖ ≤ K * (h ^ (1 - α) / (1 - α)) := by
+  have hle : ‖∫ t in y..h, g (x + t * I)‖ ≤ ∫ t in y..h, K * t ^ (-α) := by
+    refine norm_integral_le_of_norm_le hyh (Filter.Eventually.of_forall fun t ht => ?_) ?_
+    · have ht' : t ∈ Ioo 0 c := ⟨hy.trans ht.1, lt_of_le_of_lt ht.2 hh⟩
+      simpa using hb _ (C4a3.mem_rect hx ht')
+    · exact (intervalIntegral.intervalIntegrable_rpow' (by linarith)).const_mul K
+  rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inl (by linarith))] at hle
+  have e1 : -α + 1 = 1 - α := by ring
+  rw [e1] at hle
+  refine hle.trans (mul_le_mul_of_nonneg_left ?_ hK)
+  have h1 : 0 ≤ y ^ (1 - α) := Real.rpow_nonneg hy.le _
+  have h2 : 0 < 1 - α := by linarith
+  exact div_le_div_of_nonneg_right (by linarith) h2.le
+
+/-- **Edge bound, generic form.** `G` is a primitive of `g` on `(A, B) ×ℂ (0, c)`, vanishing at the base
+point `x₀ + c' i`, and `‖g‖ ≤ K (Im)^(-α)` with `0 ≤ α < 1`. Then the edge extension of `G` (vertical
+integral from the cut height `h`) is bounded by `K` times a geometric constant on `[A', B'] ×ℂ [0, h)`. -/
+theorem edge_bound {A B c A' B' c' h α K x₀ : ℝ} {G g : ℂ → ℂ}
+    (hG : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, HasDerivAt G (g z) z)
+    (hgc : ContinuousOn g (Ioo A B ×ℂ Ioo 0 c))
+    (hA : A < A') (hB : B' < B) (hc' : c' ∈ Ioo 0 c) (hch : c' ≤ h) (hh : h < c)
+    (hα0 : 0 ≤ α) (hα : α < 1) (hK : 0 ≤ K)
+    (hx₀ : x₀ ∈ Icc A' B') (hG0 : G (x₀ + c' * I) = 0)
+    (hb : ∀ z ∈ Ioo A B ×ℂ Ioo 0 c, ‖g z‖ ≤ K * z.im ^ (-α)) :
+    ∀ w ∈ Icc A' B' ×ℂ Ico 0 h,
+      ‖(if 0 < w.im then G w else G (w.re + h * I) - I * ∫ t in (0:ℝ)..h, g (w.re + t * I))‖
+        ≤ K * (c' ^ (-α) * ((B' - A') + (h - c')) + 2 * (h ^ (1 - α) / (1 - α))) := by
+  intro w hw
+  rw [mem_reProdIm] at hw
+  obtain ⟨hx, hy⟩ := hw
+  have hxR : w.re ∈ Ioo A B := ⟨by linarith [hx.1], by linarith [hx.2]⟩
+  have hhc : h ∈ Ioo 0 c := ⟨lt_of_lt_of_le hc'.1 hch, hh⟩
+  have htop : ‖G (w.re + h * I)‖ ≤ K * c' ^ (-α) * ((B' - A') + (h - c')) :=
+    norm_upper_le' hG hgc hA hB hc' hh hα0 hK hx₀ hG0 hb w.re hx h ⟨hch, le_rfl⟩
+  have hKt : 0 ≤ K * (h ^ (1 - α) / (1 - α)) :=
+    mul_nonneg hK (div_nonneg (Real.rpow_nonneg hhc.1.le _) (by linarith))
+  split_ifs with hpos
+  · have hv := norm_vert_le hxR hpos hy.2.le hh hα hK hb
+    calc ‖G w‖ = ‖G (w.re + w.im * I)‖ := by rw [re_add_im]
+      _ = ‖G (w.re + h * I) - I * ∫ t in w.im..h, g (w.re + t * I)‖ := by
+          rw [C4a3.vertical_ftc hG hgc hxR ⟨hpos, hy.2.trans hh⟩ hhc]
+      _ ≤ ‖G (w.re + h * I)‖ + ‖∫ t in w.im..h, g (w.re + t * I)‖ := by
+          refine (norm_sub_le _ _).trans ?_
+          rw [norm_mul, norm_I, one_mul]
+      _ ≤ K * c' ^ (-α) * ((B' - A') + (h - c')) + K * (h ^ (1 - α) / (1 - α)) :=
+          add_le_add htop hv
+      _ = K * (c' ^ (-α) * ((B' - A') + (h - c')) + 2 * (h ^ (1 - α) / (1 - α)))
+            - K * (h ^ (1 - α) / (1 - α)) := by ring
+      _ ≤ K * (c' ^ (-α) * ((B' - A') + (h - c')) + 2 * (h ^ (1 - α) / (1 - α))) :=
+          sub_le_self _ hKt
+  · have hs := B3bplus.norm_slice_integral_le hxR ⟨hhc.1.le, le_rfl⟩ hhc hα hb
+    calc ‖G (w.re + h * I) - I * ∫ t in (0:ℝ)..h, g (w.re + t * I)‖
+        ≤ ‖G (w.re + h * I)‖ + ‖∫ t in (0:ℝ)..h, g (w.re + t * I)‖ := by
+          refine (norm_sub_le _ _).trans ?_
+          rw [norm_mul, norm_I, one_mul]
+      _ ≤ K * c' ^ (-α) * ((B' - A') + (h - c')) + K * (h ^ (1 - α) / (1 - α)) :=
+          add_le_add htop hs
+      _ = K * (c' ^ (-α) * ((B' - A') + (h - c')) + 2 * (h ^ (1 - α) / (1 - α)))
+            - K * (h ^ (1 - α) / (1 - α)) := by ring
+      _ ≤ K * (c' ^ (-α) * ((B' - A') + (h - c')) + 2 * (h ^ (1 - α) / (1 - α))) :=
+          sub_le_self _ hKt
+
+/-- **Edge bound for the explicit iterated primitive, linear in `K a`.** Hypotheses of part 5, plus
+`0 ≤ α₀ - N`, a closed sub-interval `[A', B'] ⊂ (A N, B N)` containing `x₀`, and `c' ≤ h < c N`. The
+geometric factor multiplying `K a` does not depend on `a` or `f`. -/
+theorem iterPrim_edge_bound {N : ℕ} {A B c : ℕ → ℝ} {c' x₀ α₀ h A' B' : ℝ} {f : X → ℂ → ℂ}
+    {K : X → ℝ} (a : X)
+    (hA : ∀ k, A k < A (k + 1)) (hB : ∀ k, B (k + 1) < B k) (hc : ∀ k, c (k + 1) < c k)
+    (hc'0 : 0 < c') (hc' : ∀ k, c' < c k) (hx₀ : ∀ k, x₀ ∈ Ioo (A k) (B k))
+    (hα : ∀ k < N, 1 < α₀ - k) (hαN0 : 0 ≤ α₀ - (N : ℝ)) (hαN : α₀ - (N : ℝ) < 1) (hK : 0 ≤ K a)
+    (hf : DifferentiableOn ℂ (f a) (Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0)))
+    (hb : ∀ w ∈ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0), ‖f a w‖ ≤ K a * w.im ^ (-α₀))
+    (hA' : A N < A') (hB' : B' < B N) (hx₀' : x₀ ∈ Icc A' B') (hch : c' ≤ h) (hh : h < c N) :
+    ∀ w ∈ Icc A' B' ×ℂ Ico 0 h,
+      ‖(if 0 < w.im then C4a.iterPrim f ((x₀ : ℂ) + c' * I) (N + 1) a w
+        else C4a.iterPrim f ((x₀ : ℂ) + c' * I) (N + 1) a (w.re + h * I)
+          - I * ∫ t in (0:ℝ)..h, C4a.iterPrim f ((x₀ : ℂ) + c' * I) N a (w.re + t * I))‖
+        ≤ K a * (∏ j ∈ Finset.range N, C4a3.gam2 (A (j + 1)) (B (j + 1)) c' (c (j + 1)) (α₀ - j))
+          * (c' ^ (-(α₀ - (N : ℝ))) * ((B' - A') + (h - c'))
+            + 2 * (h ^ (1 - (α₀ - (N : ℝ))) / (1 - (α₀ - (N : ℝ))))) := by
+  have hz0 : (x₀ : ℂ) + c' * I ∈ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0) :=
+    C4a3.mem_rect (hx₀ 0) ⟨hc'0, hc' 0⟩
+  have hAm : Monotone A := monotone_nat_of_le_succ fun k => (hA k).le
+  have hBm : Antitone B := antitone_nat_of_succ_le fun k => (hB k).le
+  have hcm : Antitone c := antitone_nat_of_succ_le fun k => (hc k).le
+  have hsub : Ioo (A N) (B N) ×ℂ Ioo 0 (c N) ⊆ Ioo (A 0) (B 0) ×ℂ Ioo 0 (c 0) := by
+    intro w hw
+    rw [mem_reProdIm] at hw ⊢
+    exact ⟨⟨(hAm (Nat.zero_le N)).trans_lt hw.1.1, hw.1.2.trans_le (hBm (Nat.zero_le N))⟩,
+      ⟨hw.2.1, hw.2.2.trans_le (hcm (Nat.zero_le N))⟩⟩
+  have hP : 0 ≤ ∏ j ∈ Finset.range N, C4a3.gam2 (A (j + 1)) (B (j + 1)) c' (c (j + 1)) (α₀ - j) :=
+    Finset.prod_nonneg fun j hj => C4a3.gam2_nonneg
+      ((hx₀ (j + 1)).1.le.trans (hx₀ (j + 1)).2.le) hc'0 (hc' (j + 1)).le
+      (hα j (Finset.mem_range.1 hj))
+  have hD := C4a4.iterPrim_hasDerivAt_open hf hz0 N
+  exact edge_bound (A := A N) (B := B N) (c := c N)
+    (fun w hw => hD.2 w (hsub hw)) ((hD.1.mono hsub).continuousOn) hA' hB' ⟨hc'0, hc' N⟩ hch hh
+    hαN0 hαN (mul_nonneg hK hP) hx₀' (C4a4.iterPrim_base_eq_zero f _ N a)
+    (fun w hw => C4a4.iterPrim_bound a hA hB hc hc'0 hc' hx₀ hα hK hf hb N le_rfl w hw)
+
+end C4a6
+end C4a6part
+
+
 
 #print axioms C4a3.iterate_bound
 #print axioms C4a4.iterPrim_base_eq_zero
@@ -1048,3 +1207,7 @@ end C4a5part
 #print axioms C4a4.iterPrim_measurable_on_rect
 #print axioms B3bplus.edge_continuousOn
 #print axioms C4a5.iterPrim_edge_continuousOn
+#print axioms C4a6.norm_upper_le'
+#print axioms C4a6.norm_vert_le
+#print axioms C4a6.edge_bound
+#print axioms C4a6.iterPrim_edge_bound
