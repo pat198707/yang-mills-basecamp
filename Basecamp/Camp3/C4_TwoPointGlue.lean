@@ -538,3 +538,56 @@ end C4e11part
 #print axioms C4e11.measurable_iterShift
 #print axioms C4e11.measurable_iteratedDeriv_iterShift
 #print axioms C4e11.hint_full
+
+/-! # C4e12: C4e7's forward-difference vanishing for a concrete, shift-closed test class (UNCHECKED draft).
+`testClass m`: smooth in `u` for each parameter, support in SOME interval `Icc a b` uniform in `p`, uniform bound on
+`∂^m Φ_p`, joint measurability of `(p,u) ↦ ∂^m Φ_p u`. Closed under all shifts (support moves to `Icc (a-t) (b-t)`).
+Needs `E` integrable on every slab `Prod.snd ⁻¹' Icc A B`. -/
+section C4e12part
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+namespace C4e12
+
+variable {X : Type*} [MeasurableSpace X]
+
+def testClass (X : Type*) [MeasurableSpace X] (m : ℕ) : Set (X → ℝ → ℝ) :=
+  {Φ | (∀ p, ContDiff ℝ ∞ (Φ p)) ∧ (∃ a b : ℝ, ∀ p u, u ∉ Icc a b → Φ p u = 0) ∧
+       (∃ M : ℝ, ∀ p x, |iteratedDeriv m (Φ p) x| ≤ M) ∧
+       Measurable (Function.uncurry fun p u => iteratedDeriv m (Φ p) u)}
+
+lemma shift_mem {m : ℕ} {Φ : X → ℝ → ℝ} (hΦ : Φ ∈ testClass X m) (t : ℝ) :
+    (fun p u => Φ p (u + t)) ∈ testClass X m := by
+  obtain ⟨hs, ⟨a, b, hab⟩, ⟨M, hM⟩, hme⟩ := hΦ
+  refine ⟨fun p => (hs p).comp (contDiff_id.add contDiff_const),
+    ⟨a - t, b - t, fun p u hu => hab p (u + t) ?_⟩, ⟨M, fun p x => ?_⟩, ?_⟩
+  · intro hmem; apply hu; exact ⟨by linarith [hmem.1], by linarith [hmem.2]⟩
+  · rw [iteratedDeriv_comp_add_const]; exact hM p (x + t)
+  · have e : (Function.uncurry fun p u => iteratedDeriv m (fun u => Φ p (u + t)) u) =
+        (Function.uncurry fun p u => iteratedDeriv m (Φ p) u) ∘ (fun q : X × ℝ => (q.1, q.2 + t)) := by
+      funext q
+      simp only [Function.uncurry, Function.comp, iteratedDeriv_comp_add_const]
+    rw [e]
+    first
+      | exact hme.comp (measurable_fst.prodMk (measurable_snd.add_const t))
+      | exact hme.comp (measurable_fst.prod_mk (measurable_snd.add_const t))
+
+/-- **Forward-difference vanishing on the concrete class**: C4e7.integral_fwdDiff_eq_zero with every
+integrability hint discharged by C4e11.hint_full. -/
+theorem integral_fwdDiff_eq_zero_testClass {ν : Measure (X × ℝ)} [SFinite ν] {E : X × ℝ → ℂ} {h : ℝ}
+    (hh : 0 ≤ h) (m : ℕ)
+    (hE : ∀ A B : ℝ, IntegrableOn E (Prod.snd ⁻¹' Icc A B) ν) (hEm : AEStronglyMeasurable E ν)
+    (hzero : ∀ Φ ∈ testClass X m, ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0)
+    {Φ : X → ℝ → ℝ} (hΦ : Φ ∈ testClass X m) :
+    ∫ q, E q * (((C4c2.fwdDiff h)^[m] (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0 :=
+  C4e7.integral_fwdDiff_eq_zero hh m (fun Ψ hΨ => hΨ.1) (fun Ψ hΨ t _ => shift_mem hΨ t)
+    (fun k Ψ hΨ => by
+      obtain ⟨hs, ⟨a, b, hab⟩, ⟨M, hM⟩, hme⟩ := hΨ
+      exact C4e11.hint_full hh m k hs hab hM hme (hE _ _) hEm)
+    hzero hΦ
+
+end C4e12
+end C4e12part
+
+#print axioms C4e12.shift_mem
+#print axioms C4e12.integral_fwdDiff_eq_zero_testClass
