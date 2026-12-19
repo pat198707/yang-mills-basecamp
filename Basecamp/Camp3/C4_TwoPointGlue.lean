@@ -302,9 +302,6 @@ theorem integral_fwdDiff_eq_zero {S : Set (X → ℝ → ℝ)} {h : ℝ} (hh : 0
 end C4e7
 end C4e7part
 
-#print axioms C4e7.iteratedDeriv_shiftIntegral
-#print axioms C4e7.integral_iteratedDeriv_iterShift_eq_zero
-#print axioms C4e7.integral_fwdDiff_eq_zero
 
 section C4e9part
 open MeasureTheory Set Filter
@@ -448,10 +445,6 @@ theorem aestronglyMeasurable_shift_of_measurable {X : Type*} [MeasurableSpace X]
 end C4e10
 end C4e10part
 
-#print axioms C4e10.abs_iteratedDeriv_iterShift_le
-#print axioms C4e10.iteratedDeriv_iterShift_eq_zero_of_notMem
-#print axioms C4e10.hint_of_uniform
-#print axioms C4e10.aestronglyMeasurable_shift_of_measurable
 
 /-! # C4e11: measurability in the parameter (discharges `hGm` of C4e10.hint_of_uniform from measurability of
 `(p,u) ↦ ∂^m Φ_p u`). -/
@@ -535,9 +528,6 @@ theorem hint_full {X : Type*} [MeasurableSpace X] {ν : Measure (X × ℝ)} [SFi
 end C4e11
 end C4e11part
 
-#print axioms C4e11.measurable_iterShift
-#print axioms C4e11.measurable_iteratedDeriv_iterShift
-#print axioms C4e11.hint_full
 
 /-! # C4e12: C4e7's forward-difference vanishing for a concrete, shift-closed test class (UNCHECKED draft).
 `testClass m`: smooth in `u` for each parameter, support in SOME interval `Icc a b` uniform in `p`, uniform bound on
@@ -589,5 +579,425 @@ theorem integral_fwdDiff_eq_zero_testClass {ν : Measure (X × ℝ)} [SFinite ν
 end C4e12
 end C4e12part
 
+
+section C4e13part
+open MeasureTheory Set Filter
+open scoped ContDiff
+
+namespace C4e13
+
+/-- **Forward-difference vanishing on a shift-closed subclass** of `C4e12.testClass`: only the
+pairing on the subclass `S` needs to vanish (S2 gives vanishing on shear tensor tests only). -/
+theorem integral_fwdDiff_eq_zero_of_subclass {X : Type*} [MeasurableSpace X]
+    {ν : Measure (X × ℝ)} [SFinite ν] {E : X × ℝ → ℂ} {h : ℝ}
+    (hh : 0 ≤ h) (m : ℕ) {S : Set (X → ℝ → ℝ)} (hSsub : S ⊆ C4e12.testClass X m)
+    (hStr : ∀ Φ ∈ S, ∀ t : ℝ, (fun p u => Φ p (u + t)) ∈ S)
+    (hE : ∀ A B : ℝ, IntegrableOn E (Prod.snd ⁻¹' Icc A B) ν) (hEm : AEStronglyMeasurable E ν)
+    (hzero : ∀ Φ ∈ S, ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0)
+    {Φ : X → ℝ → ℝ} (hΦ : Φ ∈ S) :
+    ∫ q, E q * (((C4c2.fwdDiff h)^[m] (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0 :=
+  C4e7.integral_fwdDiff_eq_zero hh m (fun Ψ hΨ => (hSsub hΨ).1) (fun Ψ hΨ t _ => hStr Ψ hΨ t)
+    (fun k Ψ hΨ => by
+      obtain ⟨hs, ⟨a, b, hab⟩, ⟨M, hM⟩, hme⟩ := hSsub hΨ
+      exact C4e11.hint_full hh m k hs hab hM hme (hE _ _) hEm)
+    hzero hΦ
+
+/-- Shear tensor test: original-coordinate tensor test `t0(x0) t1(x1)` written in `(a, u)` with
+`x0 = a - u`, `x1 = a + u`. -/
+def shear (t0 t1 : ℝ → ℝ) : ℝ → ℝ → ℝ := fun a u => t0 (a - u) * t1 (a + u)
+
+/-- A `u`-shifted shear tensor test is again a shear tensor test (with shifted factors). -/
+lemma shear_shift (t0 t1 : ℝ → ℝ) (t : ℝ) :
+    (fun a u => shear t0 t1 a (u + t)) = shear (fun x => t0 (x - t)) (fun x => t1 (x + t)) := by
+  funext a u
+  show t0 (a - (u + t)) * t1 (a + (u + t)) = t0 (a - u - t) * t1 (a + u + t)
+  rw [show a - (u + t) = a - u - t by ring, show a + (u + t) = a + u + t by ring]
+
+lemma contDiff_shear {t0 t1 : ℝ → ℝ} (h0 : ContDiff ℝ ∞ t0) (h1 : ContDiff ℝ ∞ t1) (a : ℝ) :
+    ContDiff ℝ ∞ (shear t0 t1 a) :=
+  (h0.comp (contDiff_const.sub contDiff_id)).mul (h1.comp (contDiff_const.add contDiff_id))
+
+/-- Uniform `u`-support of a shear tensor test (independent of `a`). -/
+lemma shear_eq_zero_of_notMem {t0 t1 : ℝ → ℝ} {R : ℝ}
+    (h0 : ∀ x, x ∉ Icc (-R) R → t0 x = 0) (h1 : ∀ x, x ∉ Icc (-R) R → t1 x = 0)
+    (a u : ℝ) (hu : u ∉ Icc (-R) R) : shear t0 t1 a u = 0 := by
+  by_cases A : a - u ∈ Icc (-R) R
+  · have B : a + u ∉ Icc (-R) R := by
+      intro hB; apply hu
+      exact ⟨by linarith [A.1, A.2, hB.1, hB.2], by linarith [A.1, A.2, hB.1, hB.2]⟩
+    simp only [shear, h1 _ B, mul_zero]
+  · simp only [shear, h0 _ A, zero_mul]
+
+/-- Factor class: smooth, vanishing off some `Icc (-R) R`. Closed under translation. -/
+def factorClass : Set (ℝ → ℝ) :=
+  {f | ContDiff ℝ ∞ f ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → f x = 0}
+
+lemma factorClass_shift {f : ℝ → ℝ} (hf : f ∈ factorClass) (t : ℝ) :
+    (fun x => f (x + t)) ∈ factorClass := by
+  obtain ⟨hs, R, hR⟩ := hf
+  refine ⟨hs.comp (contDiff_id.add contDiff_const), R + |t|, fun x hx => hR _ ?_⟩
+  intro hmem; apply hx
+  constructor
+  · linarith [hmem.1, hmem.2, neg_abs_le t, le_abs_self t]
+  · linarith [hmem.1, hmem.2, neg_abs_le t, le_abs_self t]
+
+lemma factorClass_shift_sub {f : ℝ → ℝ} (hf : f ∈ factorClass) (t : ℝ) :
+    (fun x => f (x - t)) ∈ factorClass := by
+  simpa only [sub_eq_add_neg] using factorClass_shift hf (-t)
+
+/-- Shear tensor tests built from the factor class. -/
+def shearClass : Set (ℝ → ℝ → ℝ) :=
+  {Φ | ∃ t0 ∈ factorClass, ∃ t1 ∈ factorClass, Φ = shear t0 t1}
+
+/-- The shear class is closed under every `u`-shift (hypothesis `hStr` of the subclass theorem). -/
+lemma shearClass_shift {Φ : ℝ → ℝ → ℝ} (hΦ : Φ ∈ shearClass) (t : ℝ) :
+    (fun a u => Φ a (u + t)) ∈ shearClass := by
+  obtain ⟨t0, h0, t1, h1, rfl⟩ := hΦ
+  exact ⟨_, factorClass_shift_sub h0 t, _, factorClass_shift h1 t, shear_shift t0 t1 t⟩
+
+/-- Smoothness and uniform `u`-support parts of `shearClass ⊆ C4e12.testClass ℝ m`
+(the uniform derivative bound and joint measurability are the remaining parts). -/
+lemma shearClass_smooth_support {Φ : ℝ → ℝ → ℝ} (hΦ : Φ ∈ shearClass) :
+    (∀ p, ContDiff ℝ ∞ (Φ p)) ∧ (∃ a b : ℝ, ∀ p u, u ∉ Icc a b → Φ p u = 0) := by
+  obtain ⟨t0, ⟨s0, R0, hR0⟩, t1, ⟨s1, R1, hR1⟩, rfl⟩ := hΦ
+  refine ⟨contDiff_shear s0 s1, -(max R0 R1), max R0 R1, fun p u hu => ?_⟩
+  apply shear_eq_zero_of_notMem (R := max R0 R1) _ _ p u hu
+  · intro x hx; apply hR0; intro hm; apply hx
+    exact ⟨by linarith [hm.1, le_max_left R0 R1], by linarith [hm.2, le_max_left R0 R1]⟩
+  · intro x hx; apply hR1; intro hm; apply hx
+    exact ⟨by linarith [hm.1, le_max_right R0 R1], by linarith [hm.2, le_max_right R0 R1]⟩
+
+/-! ### C4e14: uniform bound and joint continuity of `∂^m_u shear` (last two conjuncts of testClass) -/
+
+lemma factorClass_deriv {f : ℝ → ℝ} (hf : f ∈ factorClass) : deriv f ∈ factorClass := by
+  obtain ⟨hs, R, hR⟩ := hf
+  refine ⟨(contDiff_infty_iff_deriv.1 hs).2, R, fun x hx => ?_⟩
+  have hopen : IsOpen (Icc (-R) R)ᶜ := isClosed_Icc.isOpen_compl
+  have hev : f =ᶠ[nhds x] fun _ => (0 : ℝ) := by
+    filter_upwards [hopen.mem_nhds hx] with y hy using hR y hy
+  rw [hev.deriv_eq]; simp
+
+lemma factorClass_neg {f : ℝ → ℝ} (hf : f ∈ factorClass) : (fun x => -f x) ∈ factorClass := by
+  obtain ⟨hs, R, hR⟩ := hf
+  exact ⟨hs.neg, R, fun x hx => by simp [hR x hx]⟩
+
+lemma factorClass_bdd {f : ℝ → ℝ} (hf : f ∈ factorClass) : ∃ C, ∀ x, |f x| ≤ C := by
+  obtain ⟨hs, R, hR⟩ := hf
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := -R) (b := R)).exists_bound_of_continuousOn hs.continuous.continuousOn
+  refine ⟨max C 0, fun x => ?_⟩
+  by_cases hx : x ∈ Icc (-R) R
+  · have := hC x hx; rw [Real.norm_eq_abs] at this; exact le_trans this (le_max_left _ _)
+  · rw [hR x hx, abs_zero]; exact le_max_right _ _
+
+lemma deriv_shear {f g : ℝ → ℝ} (hf : Differentiable ℝ f) (hg : Differentiable ℝ g) (a : ℝ) :
+    deriv (shear f g a) = fun u => shear (fun x => -deriv f x) g a u + shear f (deriv g) a u := by
+  funext u
+  have h1 : HasDerivAt (fun u => f (a - u)) (-deriv f (a - u)) u := by
+    have := (hf (a - u)).hasDerivAt.comp u ((hasDerivAt_id u).const_sub a)
+    simpa [Function.comp_def] using this
+  have h2 : HasDerivAt (fun u => g (a + u)) (deriv g (a + u)) u := by
+    have := (hg (a + u)).hasDerivAt.comp u ((hasDerivAt_id u).const_add a)
+    simpa [Function.comp_def] using this
+  have hd : HasDerivAt (fun u => f (a - u) * g (a + u))
+      (-deriv f (a - u) * g (a + u) + f (a - u) * deriv g (a + u)) u := h1.mul h2
+  rw [show shear f g a = fun u => f (a - u) * g (a + u) from rfl, hd.deriv]
+  simp only [shear]
+  try ring
+
+lemma iteratedDeriv_add' {F G : ℝ → ℝ} (hF : ContDiff ℝ ∞ F) (hG : ContDiff ℝ ∞ G) (m : ℕ) (x : ℝ) :
+    iteratedDeriv m (fun u => F u + G u) x = iteratedDeriv m F x + iteratedDeriv m G x := by
+  have hF' : ContDiff ℝ m F := contDiff_infty.1 hF m
+  have hG' : ContDiff ℝ m G := contDiff_infty.1 hG m
+  simp only [iteratedDeriv_eq_iteratedFDeriv]
+  rw [show (fun u => F u + G u) = F + G from rfl]
+  first
+    | rw [iteratedFDeriv_add_apply hF'.contDiffAt hG'.contDiffAt]; first | rfl | simp
+    | rw [iteratedFDeriv_add_apply hF' hG']; first | rfl | simp
+    | rw [iteratedFDeriv_add hF' hG']; first | rfl | simp
+
+/-- Joint continuity and a uniform bound for `(a, u) ↦ ∂^m_u shear t0 t1 a u`. -/
+lemma shear_iteratedDeriv_cont_bdd (m : ℕ) : ∀ f ∈ factorClass, ∀ g ∈ factorClass,
+    Continuous (Function.uncurry fun a u => iteratedDeriv m (shear f g a) u) ∧
+      ∃ M, ∀ a u, |iteratedDeriv m (shear f g a) u| ≤ M := by
+  induction m with
+  | zero =>
+    intro f hf g hg
+    simp only [iteratedDeriv_zero]
+    obtain ⟨Cf, hCf⟩ := factorClass_bdd hf
+    obtain ⟨Cg, hCg⟩ := factorClass_bdd hg
+    refine ⟨?_, Cf * Cg, fun a u => ?_⟩
+    · change Continuous fun q : ℝ × ℝ => f (q.1 - q.2) * g (q.1 + q.2)
+      exact (hf.1.continuous.comp (continuous_fst.sub continuous_snd)).mul
+        (hg.1.continuous.comp (continuous_fst.add continuous_snd))
+    · simp only [shear, abs_mul]
+      exact mul_le_mul (hCf _) (hCg _) (abs_nonneg _) (le_trans (abs_nonneg _) (hCf 0))
+  | succ m ih =>
+    intro f hf g hg
+    have hf' := factorClass_neg (factorClass_deriv hf)
+    have hg' := factorClass_deriv hg
+    have e : ∀ a u, iteratedDeriv (m + 1) (shear f g a) u =
+        iteratedDeriv m (shear (fun x => -deriv f x) g a) u + iteratedDeriv m (shear f (deriv g) a) u := by
+      intro a u
+      rw [iteratedDeriv_succ', deriv_shear (contDiff_infty_iff_deriv.1 hf.1).1
+        (contDiff_infty_iff_deriv.1 hg.1).1 a]
+      exact iteratedDeriv_add' (contDiff_shear hf'.1 hg.1 a) (contDiff_shear hf.1 hg'.1 a) m u
+    obtain ⟨c1, M1, hM1⟩ := ih _ hf' _ hg
+    obtain ⟨c2, M2, hM2⟩ := ih _ hf _ hg'
+    refine ⟨?_, M1 + M2, fun a u => ?_⟩
+    · have : (Function.uncurry fun a u => iteratedDeriv (m + 1) (shear f g a) u) =
+          (Function.uncurry fun a u => iteratedDeriv m (shear (fun x => -deriv f x) g a) u) +
+          (Function.uncurry fun a u => iteratedDeriv m (shear f (deriv g) a) u) := by
+        funext q; exact e q.1 q.2
+      rw [this]; exact c1.add c2
+    · rw [e]; exact le_trans (abs_add_le _ _) (add_le_add (hM1 a u) (hM2 a u))
+
+/-- **Shear tensor tests are in the concrete test class** (all four conjuncts). -/
+theorem shearClass_subset_testClass (m : ℕ) : shearClass ⊆ C4e12.testClass ℝ m := by
+  intro Φ hΦ
+  obtain ⟨hs, hsupp⟩ := shearClass_smooth_support hΦ
+  obtain ⟨t0, h0, t1, h1, rfl⟩ := hΦ
+  obtain ⟨hc, M, hM⟩ := shear_iteratedDeriv_cont_bdd m t0 h0 t1 h1
+  exact ⟨hs, hsupp, ⟨M, hM⟩, hc.measurable⟩
+
+/-- C4e13.integral_fwdDiff_eq_zero_of_subclass specialised to the shear tensor tests. -/
+theorem integral_fwdDiff_eq_zero_shear {ν : Measure (ℝ × ℝ)} [SFinite ν] {E : ℝ × ℝ → ℂ} {h : ℝ}
+    (hh : 0 ≤ h) (m : ℕ)
+    (hE : ∀ A B : ℝ, IntegrableOn E (Prod.snd ⁻¹' Icc A B) ν) (hEm : AEStronglyMeasurable E ν)
+    (hzero : ∀ Φ ∈ shearClass, ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0)
+    {Φ : ℝ → ℝ → ℝ} (hΦ : Φ ∈ shearClass) :
+    ∫ q, E q * (((C4c2.fwdDiff h)^[m] (Φ q.1) q.2 : ℝ) : ℂ) ∂ν = 0 :=
+  integral_fwdDiff_eq_zero_of_subclass hh m (shearClass_subset_testClass m)
+    (fun Ψ hΨ t => shearClass_shift hΨ t) hE hEm hzero hΦ
+
+end C4e13
+end C4e13part
+
+
+/-! ## C4e14 (shear change of variables), unchanged -/
+section C4e14part
+open MeasureTheory Module
+
+namespace C4e14
+
+/-- The shear `(a, u) ↦ (a - u, a + u)` as a linear map, written by its matrix. -/
+noncomputable def shearL : ℝ × ℝ →ₗ[ℝ] ℝ × ℝ :=
+  Matrix.toLin (Basis.finTwoProd ℝ) (Basis.finTwoProd ℝ) !![1, -1; 1, 1]
+
+lemma shearL_apply (p : ℝ × ℝ) : shearL p = (p.1 - p.2, p.1 + p.2) := by
+  rw [shearL, Matrix.toLin_finTwoProd_apply]
+  simp only [Prod.mk.injEq]
+  constructor <;> ring
+
+lemma det_shearL : LinearMap.det shearL = 2 := by
+  rw [shearL, LinearMap.det_toLin, Matrix.det_fin_two_of]
+  norm_num
+
+/-- The shear as a measurable equivalence (inverse `(x0, x1) ↦ ((x0 + x1)/2, (x1 - x0)/2)`). -/
+noncomputable def shearE : ℝ × ℝ ≃ᵐ ℝ × ℝ where
+  toFun p := (p.1 - p.2, p.1 + p.2)
+  invFun q := ((q.1 + q.2) / 2, (q.2 - q.1) / 2)
+  left_inv p := by
+    ext <;> first | (simp; done) | (simp; ring) | (dsimp only; ring)
+  right_inv q := by
+    ext <;> first | (simp; done) | (simp; ring) | (dsimp only; ring)
+  measurable_toFun :=
+    ((continuous_fst.sub continuous_snd).prodMk (continuous_fst.add continuous_snd)).measurable
+  measurable_invFun :=
+    (((continuous_fst.add continuous_snd).div_const 2).prodMk
+      ((continuous_snd.sub continuous_fst).div_const 2)).measurable
+
+lemma shearE_apply (p : ℝ × ℝ) : shearE p = (p.1 - p.2, p.1 + p.2) := rfl
+
+lemma coe_shearE : (shearE : ℝ × ℝ → ℝ × ℝ) = shearL := by
+  funext p
+  rw [shearE_apply, shearL_apply]
+
+/-- Lebesgue measure pushed forward by the shear is half of Lebesgue measure. -/
+theorem map_shearE :
+    Measure.map shearE (volume : Measure (ℝ × ℝ)) = ENNReal.ofReal |(2 : ℝ)⁻¹| • volume := by
+  have h := Measure.map_linearMap_addHaar_eq_smul_addHaar (volume : Measure (ℝ × ℝ)) (f := shearL)
+    (by rw [det_shearL]; norm_num)
+  rw [det_shearL] at h
+  rw [coe_shearE]
+  exact h
+
+/-- Change of variables for the shear: `∫ F(a - u, a + u) d(a,u) = (1/2) • ∫ F`. -/
+theorem integral_comp_shear {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] (F : ℝ × ℝ → G) :
+    ∫ p : ℝ × ℝ, F (p.1 - p.2, p.1 + p.2) = (1 / 2 : ℝ) • ∫ q : ℝ × ℝ, F q := by
+  have h := integral_map_equiv shearE F (μ := (volume : Measure (ℝ × ℝ)))
+  rw [map_shearE, integral_smul_measure] at h
+  simp only [shearE_apply] at h
+  rw [← h, ENNReal.toReal_ofReal (abs_nonneg _)]
+  norm_num
+
+/-- Integrability transfers along the shear. -/
+theorem integrable_comp_shear {G : Type*} [NormedAddCommGroup G] {F : ℝ × ℝ → G}
+    (hF : Integrable F) : Integrable (fun p : ℝ × ℝ => F (p.1 - p.2, p.1 + p.2)) := by
+  have h1 : Integrable F (Measure.map shearE (volume : Measure (ℝ × ℝ))) := by
+    rw [map_shearE]
+    exact hF.smul_measure ENNReal.ofReal_ne_top
+  have h2 := (shearE.measurableEmbedding.integrable_map_iff).1 h1
+  exact h2
+
+/-- The pairing of `E ∘ shear` with the shear test is half the pairing of `E` with the tensor test. -/
+theorem integral_shear_tensor (E : ℝ × ℝ → ℂ) (t0 t1 : ℝ → ℝ) :
+    ∫ p : ℝ × ℝ, E (p.1 - p.2, p.1 + p.2) * ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ)
+      = (1 / 2 : ℝ) • ∫ q : ℝ × ℝ, E q * ((t0 q.1 * t1 q.2 : ℝ) : ℂ) :=
+  integral_comp_shear (fun q : ℝ × ℝ => E q * ((t0 q.1 * t1 q.2 : ℝ) : ℂ))
+
+/-- Vanishing on a tensor test gives vanishing on the corresponding shear test. -/
+theorem shear_pairing_eq_zero {E : ℝ × ℝ → ℂ} {t0 t1 : ℝ → ℝ}
+    (h : ∫ q : ℝ × ℝ, E q * ((t0 q.1 * t1 q.2 : ℝ) : ℂ) = 0) :
+    ∫ p : ℝ × ℝ, E (p.1 - p.2, p.1 + p.2) * ((t0 (p.1 - p.2) * t1 (p.1 + p.2) : ℝ) : ℂ) = 0 := by
+  rw [integral_shear_tensor, h, smul_zero]
+
+end C4e14
+end C4e14part
+
+/-! ## C4e15 (truncation in the parameter), unchanged -/
+section C4e15part
+open MeasureTheory Set
+
+namespace C4e15
+
+variable {X : Type*} [MeasurableSpace X]
+
+lemma iteratedDeriv_zero_fun (n : ℕ) (x : ℝ) : iteratedDeriv n (fun _ : ℝ => (0 : ℝ)) x = 0 := by
+  rw [iteratedDeriv_const]
+  split_ifs <;> rfl
+
+/-- Pairing with the truncated kernel equals pairing with the kernel, for tests vanishing off `s`. -/
+theorem integral_indicator_eq {ν : Measure (X × ℝ)} {E : X × ℝ → ℂ} {s : Set X}
+    {Ψ : X → ℝ → ℝ} (hΨ : ∀ p, p ∉ s → ∀ u, Ψ p u = 0) (m : ℕ) :
+    ∫ q, (Prod.fst ⁻¹' s).indicator E q * ((iteratedDeriv m (Ψ q.1) q.2 : ℝ) : ℂ) ∂ν
+      = ∫ q, E q * ((iteratedDeriv m (Ψ q.1) q.2 : ℝ) : ℂ) ∂ν := by
+  congr 1
+  funext q
+  by_cases hq : q.1 ∈ s
+  · rw [indicator_of_mem (show q ∈ Prod.fst ⁻¹' s from hq)]
+  · have h0 : Ψ q.1 = fun _ => 0 := funext (hΨ q.1 hq)
+    rw [h0, iteratedDeriv_zero_fun]
+    simp
+
+/-- Slab integrability of the truncated kernel from integrability on `s × [A, B]`. -/
+theorem integrableOn_slab_indicator {ν : Measure (X × ℝ)} {E : X × ℝ → ℂ} {s : Set X}
+    (hs : MeasurableSet s) {A B : ℝ}
+    (hE : IntegrableOn E (Prod.fst ⁻¹' s ∩ Prod.snd ⁻¹' Icc A B) ν) :
+    IntegrableOn ((Prod.fst ⁻¹' s).indicator E) (Prod.snd ⁻¹' Icc A B) ν := by
+  have hs' : MeasurableSet (Prod.fst ⁻¹' s : Set (X × ℝ)) := hs.preimage measurable_fst
+  rw [IntegrableOn, integrable_indicator_iff hs', IntegrableOn, Measure.restrict_restrict hs']
+  exact hE
+
+/-- Measurability survives the truncation. -/
+theorem aestronglyMeasurable_indicator {ν : Measure (X × ℝ)} {E : X × ℝ → ℂ} {s : Set X}
+    (hs : MeasurableSet s) (hEm : AEStronglyMeasurable E ν) :
+    AEStronglyMeasurable ((Prod.fst ⁻¹' s).indicator E) ν :=
+  hEm.indicator (hs.preimage measurable_fst)
+
+/-- Tests vanishing for parameters outside `s`. -/
+def paramSupp (s : Set X) : Set (X → ℝ → ℝ) := {Φ | ∀ p, p ∉ s → ∀ u, Φ p u = 0}
+
+/-- `paramSupp s` is closed under every `u`-shift. -/
+lemma paramSupp_shift {s : Set X} {Φ : X → ℝ → ℝ} (hΦ : Φ ∈ paramSupp s) (t : ℝ) :
+    (fun p u => Φ p (u + t)) ∈ paramSupp s := by
+  show ∀ p, p ∉ s → ∀ u, Φ p (u + t) = 0
+  exact fun p hp u => (show ∀ p, p ∉ s → ∀ u, Φ p u = 0 from hΦ) p hp (u + t)
+
+/-- A shear tensor test with factors vanishing off `[-R, R]` vanishes for `a ∉ [-R, R]`. -/
+lemma shear_paramSupp {t0 t1 : ℝ → ℝ} {R : ℝ}
+    (h0 : ∀ x, x ∉ Icc (-R) R → t0 x = 0) (h1 : ∀ x, x ∉ Icc (-R) R → t1 x = 0) :
+    (fun a u => t0 (a - u) * t1 (a + u)) ∈ paramSupp (Icc (-R) R) := by
+  show ∀ a, a ∉ Icc (-R) R → ∀ u, t0 (a - u) * t1 (a + u) = 0
+  intro a ha u
+  by_cases A : a - u ∈ Icc (-R) R
+  · have B : a + u ∉ Icc (-R) R := by
+      intro hB; apply ha
+      exact ⟨by linarith [A.1, hB.1], by linarith [A.2, hB.2]⟩
+    simp only [h1 _ B, mul_zero]
+  · simp only [h0 _ A, zero_mul]
+
+end C4e15
+end C4e15part
+
+/-! ## C4e16: forward-difference vanishing for a kernel that is only integrable on boxes
+
+Combines C4e13 (subclass theorem, shear tests), C4e15 (truncation `1_{|a| ≤ R} · E`, shift-closed class
+`paramSupp`). The slab-integrability hypothesis is replaced by integrability on the boxes
+`[-R, R] × [A, B]`, which local integrability gives. -/
+section C4e16part
+open MeasureTheory Set
+namespace C4e16
+
+lemma fwdDiff_iterate_zero (h : ℝ) :
+    ∀ n : ℕ, (C4c2.fwdDiff h)^[n] (fun _ : ℝ => (0 : ℝ)) = fun _ => 0
+  | 0 => rfl
+  | n + 1 => by
+    rw [Function.iterate_succ_apply', fwdDiff_iterate_zero h n]
+    funext x
+    simp [C4c2.fwdDiff]
+
+/-- **Local forward-difference vanishing.** For shear tensor tests vanishing for parameters `a ∉ [-R, R]`
+(every shear test with factors supported in `[-R, R]` is one, `C4e15.shear_paramSupp`), a kernel `E`
+integrable on the boxes `[-R, R] × [A, B]` whose `m`-th derivative pairing vanishes on that class also
+pairs to zero with the `m`-th forward difference. -/
+theorem integral_fwdDiff_eq_zero_shear_local {E : ℝ × ℝ → ℂ} {h R : ℝ} (hh : 0 ≤ h) (m : ℕ)
+    (hE : ∀ A B : ℝ, IntegrableOn E (Prod.fst ⁻¹' Icc (-R) R ∩ Prod.snd ⁻¹' Icc A B))
+    (hEm : AEStronglyMeasurable E volume)
+    (hzero : ∀ Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Icc (-R) R),
+      ∫ q, E q * ((iteratedDeriv m (Φ q.1) q.2 : ℝ) : ℂ) = 0)
+    {Φ : ℝ → ℝ → ℝ} (hΦ : Φ ∈ C4e13.shearClass ∩ C4e15.paramSupp (Icc (-R) R)) :
+    ∫ q, E q * (((C4c2.fwdDiff h)^[m] (Φ q.1) q.2 : ℝ) : ℂ) = 0 := by
+  have hs : MeasurableSet (Icc (-R) R) := measurableSet_Icc
+  have key := C4e13.integral_fwdDiff_eq_zero_of_subclass (ν := (volume : Measure (ℝ × ℝ)))
+    (E := (Prod.fst ⁻¹' Icc (-R) R).indicator E) hh m
+    (S := C4e13.shearClass ∩ C4e15.paramSupp (Icc (-R) R))
+    (fun Ψ hΨ => C4e13.shearClass_subset_testClass m hΨ.1)
+    (fun Ψ hΨ t => ⟨C4e13.shearClass_shift hΨ.1 t, C4e15.paramSupp_shift hΨ.2 t⟩)
+    (fun A B => C4e15.integrableOn_slab_indicator hs (hE A B))
+    (C4e15.aestronglyMeasurable_indicator hs hEm)
+    (fun Ψ hΨ => by
+      rw [C4e15.integral_indicator_eq
+        (show ∀ p, p ∉ Icc (-R) R → ∀ u, Ψ p u = 0 from hΨ.2) m]
+      exact hzero Ψ hΨ)
+    hΦ
+  refine Eq.trans ?_ key
+  congr 1
+  funext q
+  by_cases hq : q.1 ∈ Icc (-R) R
+  · rw [indicator_of_mem (show q ∈ Prod.fst ⁻¹' Icc (-R) R from hq)]
+  · have h0 : Φ q.1 = fun _ => 0 :=
+      funext ((show ∀ p, p ∉ Icc (-R) R → ∀ u, Φ p u = 0 from hΦ.2) q.1 hq)
+    rw [indicator_of_notMem (show q ∉ Prod.fst ⁻¹' Icc (-R) R from hq), h0, fwdDiff_iterate_zero]
+    simp
+
+end C4e16
+end C4e16part
+
+#print axioms C4e7.iteratedDeriv_shiftIntegral
+#print axioms C4e7.integral_iteratedDeriv_iterShift_eq_zero
+#print axioms C4e7.integral_fwdDiff_eq_zero
+#print axioms C4e10.abs_iteratedDeriv_iterShift_le
+#print axioms C4e10.iteratedDeriv_iterShift_eq_zero_of_notMem
+#print axioms C4e10.hint_of_uniform
+#print axioms C4e10.aestronglyMeasurable_shift_of_measurable
+#print axioms C4e11.measurable_iterShift
+#print axioms C4e11.measurable_iteratedDeriv_iterShift
+#print axioms C4e11.hint_full
 #print axioms C4e12.shift_mem
 #print axioms C4e12.integral_fwdDiff_eq_zero_testClass
+#print axioms C4e13.integral_fwdDiff_eq_zero_of_subclass
+#print axioms C4e13.shear_shift
+#print axioms C4e13.shearClass_shift
+#print axioms C4e13.shearClass_smooth_support
+#print axioms C4e13.shearClass_subset_testClass
+#print axioms C4e13.integral_fwdDiff_eq_zero_shear
+#print axioms C4e14.map_shearE
+#print axioms C4e14.integral_comp_shear
+#print axioms C4e14.integrable_comp_shear
+#print axioms C4e14.shear_pairing_eq_zero
+#print axioms C4e15.integral_indicator_eq
+#print axioms C4e15.integrableOn_slab_indicator
+#print axioms C4e15.aestronglyMeasurable_indicator
+#print axioms C4e15.paramSupp_shift
+#print axioms C4e15.shear_paramSupp
+#print axioms C4e16.integral_fwdDiff_eq_zero_shear_local
