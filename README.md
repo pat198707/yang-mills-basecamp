@@ -81,6 +81,28 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 
 "compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
 
+### When C4 counts as closed ("paste route" rule)
+
+Note: the C4 (and C5) rows in the table above mean that the *pieces* published so far compile. The C4
+step itself (the two-point glue, n = 2) is **not closed yet**.
+
+The final C4 proof needs about 27 helper definitions. The official reduction format does not allow new
+definitions, so the proof can only compile in a single file that contains the official problem statement
+pasted in unchanged, followed by the proof. We count C4 as closed only if that file passes all three
+checks below, run by a script:
+
+1. **Same statement.** The final theorem statement is byte-identical to the C4 target statement. That
+   target is fixed (and its SHA-256 recorded) *before* the final proof is written, and it is never edited
+   afterwards. The official problem statement pasted into the file is byte-identical to the upstream one.
+2. **Clean compile.** The Lean check passes with no `sorry`, and `#print axioms` of the final theorem
+   lists only `propext`, `Classical.choice` and `Quot.sound`.
+3. **No helper definitions in the statement.** None of the helper definitions declared in the file
+   appears in the final theorem statement; they are used only inside the proof. The statement uses only
+   Mathlib and names from the official problem statement.
+
+A file that passes is a closed C4 step for this basecamp. It is **not** a submission in the official
+reduction format, and the official checker does not grade it.
+
 ## Possibly useful for Mathlib
 
 These are general lemmas that we could not find in the pinned Mathlib. None has been proposed to Mathlib
