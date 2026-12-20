@@ -1,60 +1,89 @@
 import Mathlib
-/-! # C4e32: local integrability of a function dominated on boxes by an integrable parameter weight (camp 3, pure Mathlib)
+/-! # C4x: local (per p-window, non-measurable) ℝ≥0∞ weights ⇒ C4w's `hA` (pure Mathlib)
 
-If `E : ℝ × ℝ → ℂ` is a.e. strongly measurable and on every box `[-R, R] × [A, B]` satisfies
-`‖E (p, u)‖ ≤ M · K p` with `K` integrable on `[-R, R]`, then `E` is locally integrable on `ℝ × ℝ`. This is the
-shape the edge bound of the primitive chain gives (linear in the parameter weight), so it discharges the
-local-integrability input of the strip argument. The C4loc theorems are repeated unchanged below. -/
+C4t.pointwise_domination gives, for each p-window Sset = [-T,T], a weight K_T that is only
+AEMeasurable and depends on T. C4w.cut_family wants ONE Measurable weight per box index n, finite on every [-T,T].
+Fix: the minimal weight M_n p := ⨆_{w ∈ D} ofReal (‖f p w‖ · Im w ^ α₀), D a countable dense subset of the box.
+M_n is measurable (countable sup), bounds f on the whole box (continuity of f p in w), and M_n ≤ K_T on [-T,T],
+so ∫⁻_{[-T,T]} M_n ≤ ∫⁻_{[-T,T]} K_T < ∞. No measurability of K_T is needed. -/
 
-open MeasureTheory Set
+open MeasureTheory Set Complex Filter
+open scoped ENNReal Topology
 
-namespace C4loc
+namespace C4x
 
-theorem locallyIntegrable_of_boxes {E : ℝ × ℝ → ℂ}
-    (hE : ∀ R A B : ℝ, IntegrableOn E (Prod.fst ⁻¹' Icc (-R) R ∩ Prod.snd ⁻¹' Icc A B)) :
-    LocallyIntegrable E := by
-  rw [locallyIntegrable_iff]
-  intro k hk
-  obtain ⟨r, hr⟩ := hk.isBounded.subset_closedBall (0 : ℝ × ℝ)
-  refine (hE r (-r) r).mono_set ?_
-  intro p hp
-  have hp' : ‖p‖ ≤ r := by simpa [dist_zero_right] using hr hp
-  have h1 : |p.1| ≤ r := le_trans (by simpa using norm_fst_le p) hp'
-  have h2 : |p.2| ≤ r := le_trans (by simpa using norm_snd_le p) hp'
-  exact ⟨abs_le.1 h1, abs_le.1 h2⟩
+theorem enorm_split (z : ℂ) {t α : ℝ} (ht : 0 < t) :
+    ‖z‖ₑ = ENNReal.ofReal (t ^ (-α)) * ENNReal.ofReal (‖z‖ * t ^ α) := by
+  have hne : t ^ α ≠ 0 := (Real.rpow_pos_of_pos ht α).ne'
+  rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), ← ofReal_norm z]
+  congr 1
+  rw [Real.rpow_neg ht.le, mul_comm ‖z‖, ← mul_assoc, inv_mul_cancel₀ hne, one_mul]
 
-/-- The converse direction (any locally integrable `E` satisfies the box hypothesis of `C4e16` for every `R`). -/
-theorem boxes_of_locallyIntegrable {E : ℝ × ℝ → ℂ} (hE : LocallyIntegrable E) (R A B : ℝ) :
-    IntegrableOn E (Prod.fst ⁻¹' Icc (-R) R ∩ Prod.snd ⁻¹' Icc A B) := by
-  have hc : IsCompact (Icc (-R) R ×ˢ Icc A B) := isCompact_Icc.prod isCompact_Icc
-  exact hE.integrableOn_isCompact hc
+theorem key_le {z : ℂ} {t α : ℝ} (ht : 0 < t) {k : ℝ≥0∞}
+    (h : ‖z‖ₑ ≤ ENNReal.ofReal (t ^ (-α)) * k) : ENNReal.ofReal (‖z‖ * t ^ α) ≤ k := by
+  have hsplit : ENNReal.ofReal (‖z‖ * t ^ α) = ‖z‖ₑ * ENNReal.ofReal (t ^ α) := by
+    rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm]
+  have hone : ENNReal.ofReal (t ^ (-α)) * ENNReal.ofReal (t ^ α) = 1 := by
+    rw [← ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), ← Real.rpow_add ht, neg_add_cancel,
+      Real.rpow_zero, ENNReal.ofReal_one]
+  rw [hsplit]
+  calc ‖z‖ₑ * ENNReal.ofReal (t ^ α) ≤ ENNReal.ofReal (t ^ (-α)) * k * ENNReal.ofReal (t ^ α) := by
+        gcongr
+    _ = k * (ENNReal.ofReal (t ^ (-α)) * ENNReal.ofReal (t ^ α)) := by ring
+    _ = k := by rw [hone, mul_one]
 
-end C4loc
+theorem hA_of_local {c₀ α₀ : ℝ} {f : ℝ → ℂ → ℂ}
+    (hfm : StronglyMeasurable (Function.uncurry f))
+    (hf : ∀ p, ∀ R : ℝ, DifferentiableOn ℂ (f p) (Ioo (-R) R ×ℂ Ioo 0 c₀))
+    (hloc : ∀ n T : ℕ, ∃ K : ℝ → ℝ≥0∞, (∫⁻ p in Icc (-(T : ℝ)) T, K p ≠ ∞) ∧
+      ∀ p ∈ Icc (-(T : ℝ)) T, ∀ w ∈ Ioo (-(n : ℝ)) n ×ℂ Ioo 0 c₀,
+        ‖f p w‖ₑ ≤ ENNReal.ofReal (w.im ^ (-α₀)) * K p) :
+    ∀ n : ℕ, ∃ K : ℝ → ℝ≥0∞, Measurable K ∧
+      (∀ T : ℕ, ∫⁻ p in Icc (-(T : ℝ)) T, K p ≠ ∞) ∧
+      ∀ p, ∀ w ∈ Ioo (-(n : ℝ)) n ×ℂ Ioo 0 c₀, ‖f p w‖ₑ ≤ ENNReal.ofReal (w.im ^ (-α₀)) * K p := by
+  intro n
+  classical
+  set U : Set ℂ := Ioo (-(n : ℝ)) n ×ℂ Ioo 0 c₀ with hU
+  have hUo : IsOpen U := isOpen_Ioo.reProdIm isOpen_Ioo
+  obtain ⟨s, hsc, hsd⟩ := TopologicalSpace.exists_countable_dense ℂ
+  set D : Set ℂ := s ∩ U with hD
+  have hDc : D.Countable := hsc.mono inter_subset_left
+  set ψ : ℝ → ℂ → ℝ≥0∞ := fun p w => ENNReal.ofReal (‖f p w‖ * w.im ^ α₀) with hψ
+  set M : ℝ → ℝ≥0∞ := fun p => ⨆ w ∈ D, ψ p w with hM
+  have hψm : ∀ w, Measurable fun p => ψ p w := by
+    intro w
+    have h1 : Measurable fun p => f p w :=
+      hfm.measurable.comp (measurable_id.prodMk measurable_const)
+    exact ENNReal.measurable_ofReal.comp (h1.norm.mul_const _)
+  have hMm : Measurable M := Measurable.biSup D hDc fun w _ => hψm w
+  have hle : ∀ p, ∀ w ∈ U, ψ p w ≤ M p := by
+    intro p w hw
+    have hcont : ContinuousOn (ψ p) U := by
+      have hfc : ContinuousOn (f p) U := (hf p n).continuousOn
+      have him : ContinuousOn (fun w : ℂ => w.im ^ α₀) U := by
+        intro x hx
+        exact (Complex.continuous_im.continuousAt.rpow_const (Or.inl hx.2.1.ne')).continuousWithinAt
+      exact ENNReal.continuous_ofReal.comp_continuousOn (hfc.norm.mul him)
+    have hcl : w ∈ closure D := by
+      have h2 := hsd.open_subset_closure_inter hUo hw
+      rwa [inter_comm] at h2
+    haveI : (𝓝[D] w).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hcl
+    have ht : Tendsto (ψ p) (𝓝[D] w) (𝓝 (ψ p w)) :=
+      ((hcont w hw).mono inter_subset_right).tendsto
+    refine le_of_tendsto ht ?_
+    filter_upwards [self_mem_nhdsWithin] with y hy
+    exact le_iSup₂ (f := fun w (_ : w ∈ D) => ψ p w) y hy
+  refine ⟨M, hMm, ?_, ?_⟩
+  · intro T
+    obtain ⟨K, hKi, hKb⟩ := hloc n T
+    refine ne_top_of_le_ne_top hKi (lintegral_mono_ae ?_)
+    refine (ae_restrict_iff' measurableSet_Icc).2 (Eventually.of_forall fun p hp => ?_)
+    exact iSup₂_le fun w hw => key_le hw.2.2.1 (hKb p hp w hw.2)
+  · intro p w hw
+    rw [enorm_split (f p w) (α := α₀) hw.2.1]
+    gcongr
+    exact hle p w hw
 
-section C4e32part
-open MeasureTheory Set
+end C4x
 
-namespace C4e32
-
-/-- **Box domination gives local integrability.** -/
-theorem locallyIntegrable_of_dom {E : ℝ × ℝ → ℂ} (hm : AEStronglyMeasurable E)
-    (hb : ∀ R A B : ℝ, ∃ M : ℝ, ∃ K : ℝ → ℝ, IntegrableOn K (Icc (-R) R) ∧
-      ∀ q ∈ Icc (-R) R ×ˢ Icc A B, ‖E q‖ ≤ M * K q.1) :
-    LocallyIntegrable E := by
-  refine C4loc.locallyIntegrable_of_boxes fun R A B => ?_
-  obtain ⟨M, K, hK, hle⟩ := hb R A B
-  show IntegrableOn E (Icc (-R) R ×ˢ Icc A B)
-  have hone : IntegrableOn (fun _ : ℝ => (M : ℝ)) (Icc A B) := continuous_const.integrableOn_Icc
-  have hg : Integrable (fun q : ℝ × ℝ => K q.1 * M)
-      (Measure.prod ((volume : Measure ℝ).restrict (Icc (-R) R)) ((volume : Measure ℝ).restrict (Icc A B))) :=
-    Integrable.mul_prod hK hone
-  rw [Measure.prod_restrict, ← Measure.volume_eq_prod] at hg
-  refine hg.mono' hm.restrict ?_
-  filter_upwards [ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)] with q hq
-  rw [mul_comm]
-  exact hle q hq
-
-end C4e32
-end C4e32part
-
-#print axioms C4e32.locallyIntegrable_of_dom
+#print axioms C4x.hA_of_local
