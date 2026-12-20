@@ -1,85 +1,57 @@
 import Mathlib
 
 /-!
-# C4cg: circle geometry for `hcirc` of `C4cl.hloc_of_circle` (pure Mathlib)
+# C4tp: product tests `p ↦ t(p.1) * g(p.2)` on `ℝ × E` are smooth with compact support (camp 3, pure Mathlib)
 
-For `u = circleMap w₀ (3/4 · Im w₀) θ` (Im w₀ > 0) and real `a`, the pair `z = ![a - u, a + u]`
-satisfies the side conditions of (A)(b): `‖z i‖ ≤ |a| + ‖w₀‖ + (3/4) Im w₀` for both `i`, and the
-time-ordered gap `Im z 1 - Im z 0 = 2 Im u ≥ Im w₀ / 2 ≥ min (Im w₀/2) 1`, uniformly in `θ`.
+Step 4 of the C4pv plan: discharges the hypotheses `h0 hc0 h1 hc1` of `c4pv_product_boundary_diff` /
+`c4px_smeared_diff_tendsto` (ContDiff + HasCompactSupport of `fun p : ℝ × Space => t p.1 * g p.2`)
+from a real time test in the `factorClass` form (smooth, zero off some `Icc (-R) R`) and a spatial
+`C_c^∞` test `g`. `E` is any finite-dimensional real normed space (`Space` in the statement).
 -/
 
-open Complex Metric Real
+namespace C4tp
 
-namespace C4cg
+open Set
+open scoped ContDiff
 
-theorem norm_circle_sub {w₀ : ℂ} {R : ℝ} (hR : 0 ≤ R) (θ : ℝ) :
-    ‖circleMap w₀ R θ - w₀‖ = R := by
-  rw [circleMap_sub_center, norm_circleMap_zero, abs_of_nonneg hR]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-theorem im_circle_ge {w₀ : ℂ} (hw₀ : 0 < w₀.im) (θ : ℝ) :
-    w₀.im / 4 ≤ (circleMap w₀ (3 / 4 * w₀.im) θ).im := by
-  have hR : 0 ≤ 3 / 4 * w₀.im := by linarith
-  have h1 : |(circleMap w₀ (3 / 4 * w₀.im) θ - w₀).im|
-      ≤ ‖circleMap w₀ (3 / 4 * w₀.im) θ - w₀‖ := Complex.abs_im_le_norm _
-  rw [norm_circle_sub hR, Complex.sub_im] at h1
-  have h2 := (abs_le.1 h1).1
-  linarith
+theorem contDiff_prod_test {t : ℝ → ℂ} {g : E → ℂ} (ht : ContDiff ℝ ∞ t) (hg : ContDiff ℝ ∞ g) :
+    ContDiff ℝ ∞ (fun p : ℝ × E => t p.1 * g p.2) :=
+  (ht.comp contDiff_fst).mul (hg.comp contDiff_snd)
 
-theorem norm_circle_le {w₀ : ℂ} {R : ℝ} (hR : 0 ≤ R) (θ : ℝ) :
-    ‖circleMap w₀ R θ‖ ≤ ‖w₀‖ + R := by
-  have h := norm_add_le w₀ (circleMap w₀ R θ - w₀)
-  have e : w₀ + (circleMap w₀ R θ - w₀) = circleMap w₀ R θ := by ring
-  rw [e, norm_circle_sub hR] at h
-  exact h
+theorem hasCompactSupport_prod_test {t : ℝ → ℂ} {g : E → ℂ} (ht : HasCompactSupport t)
+    (hg : HasCompactSupport g) : HasCompactSupport (fun p : ℝ × E => t p.1 * g p.2) := by
+  refine HasCompactSupport.intro (ht.isCompact.prod hg.isCompact) fun p hp => ?_
+  rw [mem_prod, not_and_or] at hp
+  rcases hp with h | h
+  · rw [image_eq_zero_of_notMem_tsupport h, zero_mul]
+  · rw [image_eq_zero_of_notMem_tsupport h, mul_zero]
 
-/-- Generic packaging: any `u` with `‖u‖ ≤ B` and `δ ≤ 2 Im u` gives (A)(b)'s side conditions
-for `z = ![a - u, a + u]` with radius `|a| + B` and gap `δ`. -/
-theorem fin2_bounds (a : ℝ) (u : ℂ) {B δ : ℝ} (hn : ‖u‖ ≤ B) (hδ : δ ≤ 2 * u.im) :
-    (∀ i : Fin 2, ‖(![(a : ℂ) - u, (a : ℂ) + u] : Fin 2 → ℂ) i‖ ≤ |a| + B) ∧
-    (∀ i j : Fin 2, i < j →
-      δ ≤ ((![(a : ℂ) - u, (a : ℂ) + u] : Fin 2 → ℂ) j).im
-        - ((![(a : ℂ) - u, (a : ℂ) + u] : Fin 2 → ℂ) i).im) := by
-  have ha : ‖(a : ℂ)‖ = |a| := by rw [Complex.norm_real, Real.norm_eq_abs]
-  refine ⟨fun i => ?_, fun i j hij => ?_⟩
-  · fin_cases i
-    · show ‖(a : ℂ) - u‖ ≤ |a| + B
-      calc ‖(a : ℂ) - u‖ ≤ ‖(a : ℂ)‖ + ‖u‖ := norm_sub_le _ _
-        _ ≤ |a| + B := by rw [ha]; linarith
-    · show ‖(a : ℂ) + u‖ ≤ |a| + B
-      calc ‖(a : ℂ) + u‖ ≤ ‖(a : ℂ)‖ + ‖u‖ := norm_add_le _ _
-        _ ≤ |a| + B := by rw [ha]; linarith
-  · have hv : (i : ℕ) < (j : ℕ) := Fin.lt_iff_val_lt_val.1 hij
-    have hj2 : (j : ℕ) < 2 := j.isLt
-    have hi0 : i = 0 := Fin.ext (by show (i : ℕ) = 0; omega)
-    have hj1 : j = 1 := Fin.ext (by show (j : ℕ) = 1; omega)
-    subst hi0 hj1
-    show δ ≤ ((a : ℂ) + u).im - ((a : ℂ) - u).im
-    rw [Complex.add_im, Complex.sub_im, Complex.ofReal_im]
-    linarith
+/-- A real `factorClass`-type test, viewed as a complex function, is smooth. -/
+theorem contDiff_ofReal_test {t : ℝ → ℝ} (ht : ContDiff ℝ ∞ t) :
+    ContDiff ℝ ∞ (fun x => (t x : ℂ)) :=
+  Complex.ofRealCLM.contDiff.comp ht
 
-/-- The circle `|u - w₀| = (3/4) Im w₀` instance, uniform in `θ`. -/
-theorem circle_side_conditions (a : ℝ) {w₀ : ℂ} (hw₀ : 0 < w₀.im) (θ : ℝ) :
-    (∀ i : Fin 2, ‖(![(a : ℂ) - circleMap w₀ (3 / 4 * w₀.im) θ,
-        (a : ℂ) + circleMap w₀ (3 / 4 * w₀.im) θ] : Fin 2 → ℂ) i‖
-        ≤ |a| + (‖w₀‖ + 3 / 4 * w₀.im)) ∧
-    (∀ i j : Fin 2, i < j →
-      min (w₀.im / 2) 1 ≤ ((![(a : ℂ) - circleMap w₀ (3 / 4 * w₀.im) θ,
-          (a : ℂ) + circleMap w₀ (3 / 4 * w₀.im) θ] : Fin 2 → ℂ) j).im
-        - ((![(a : ℂ) - circleMap w₀ (3 / 4 * w₀.im) θ,
-          (a : ℂ) + circleMap w₀ (3 / 4 * w₀.im) θ] : Fin 2 → ℂ) i).im) := by
-  have hR : 0 ≤ 3 / 4 * w₀.im := by linarith
-  have him := im_circle_ge hw₀ θ
-  have hm := min_le_left (w₀.im / 2) 1
-  exact fin2_bounds a _ (norm_circle_le hR θ) (by linarith)
+/-- A real test vanishing off `Icc (-R) R`, viewed as a complex function, has compact support. -/
+theorem hasCompactSupport_ofReal_test {t : ℝ → ℝ} {R : ℝ} (hR : ∀ x, x ∉ Icc (-R) R → t x = 0) :
+    HasCompactSupport (fun x => (t x : ℂ)) :=
+  HasCompactSupport.intro isCompact_Icc fun x hx => by rw [hR x hx, Complex.ofReal_zero]
 
-theorem gap_pos {w₀ : ℂ} (hw₀ : 0 < w₀.im) : 0 < min (w₀.im / 2) 1 :=
-  lt_min (by linarith) one_pos
+/-- Packaged: `factorClass`-form time test ⊗ spatial `C_c^∞` test. -/
+theorem prod_test_of_factorClass {t : ℝ → ℝ}
+    (ht : ContDiff ℝ ∞ t ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t x = 0)
+    {g : E → ℂ} (hg : ContDiff ℝ ∞ g) (hgc : HasCompactSupport g) :
+    ContDiff ℝ ∞ (fun p : ℝ × E => (t p.1 : ℂ) * g p.2) ∧
+      HasCompactSupport (fun p : ℝ × E => (t p.1 : ℂ) * g p.2) := by
+  obtain ⟨hs, R, hR⟩ := ht
+  exact ⟨contDiff_prod_test (contDiff_ofReal_test hs) hg,
+    hasCompactSupport_prod_test (hasCompactSupport_ofReal_test hR) hgc⟩
 
-end C4cg
+end C4tp
 
-#print axioms C4cg.norm_circle_sub
-#print axioms C4cg.im_circle_ge
-#print axioms C4cg.norm_circle_le
-#print axioms C4cg.fin2_bounds
-#print axioms C4cg.circle_side_conditions
-#print axioms C4cg.gap_pos
+#print axioms C4tp.contDiff_prod_test
+#print axioms C4tp.hasCompactSupport_prod_test
+#print axioms C4tp.contDiff_ofReal_test
+#print axioms C4tp.hasCompactSupport_ofReal_test
+#print axioms C4tp.prod_test_of_factorClass
