@@ -49,7 +49,8 @@ times (the "ordered tube"). Two different questions can be asked about it:
    *boundary-value uniqueness*, and it is what `H2` needs.
    - n = 1: proved, with no extra hypothesis (`q7_n1_continuation_eq`).
    - n = 2: the route is mapped and partly in Lean under a growth bound; the missing analytic pieces
-     are the camp 3 lemmas below. Not finished.
+     are the camp 3 lemmas below. Proved under the stronger uniform-exponent bound (C4′ below); under (A) as
+     stated (C4) it is not finished.
    - n ≥ 3: **open**. Camp 3 aims to prove it assuming the growth bound (A) (that is the analytic
      step (B)); without (A) it is not proved for any n ≥ 2.
 
@@ -75,16 +76,22 @@ n ≥ 2. `q42_euclid_unique` holds for every n, but it answers question 1, not q
 | C1 | Camp 3a piece P7: an operator killing the vacuum and a set dense in its complement is zero; spectral measures vanishing there vanish everywhere (drafted by ChatGPT, machine-checked) | `Basecamp/Camp3/C1_DenseToAll.lean` | compiled |
 | C2 | Camp 3a piece P4: Laplace decay `K e^{-mr}` after removing the vacuum atom at 0 ⇒ no mass in `(0, m)` (drafted by ChatGPT, small fixes by Claude, machine-checked) | `Basecamp/Camp3/C2_LaplaceGlue.lean` | compiled |
 | C3 | see file header | `Basecamp/Camp3/C3_TensorApproximation.lean` | compiled |
-| C4 | see file header | `Basecamp/Camp3/C4_TwoPointGlue.lean` | compiled |
-| C5 | see file header | `Basecamp/Camp3/C5_Camp3a.lean` | compiled |
+| C4 | Two-point (n = 2) boundary-value uniqueness under the growth bound (A) as stated: the exponent `N` may depend on the radius `R` | pieces: `Basecamp/Camp3/C4_TwoPointGlue.lean` | pieces compiled; step open |
+| C4′ | The same two-point conclusion under a **stronger assumption**: one exponent `N` for all radii ("uniform exponent"). Does not imply C4 | [checked file](https://github.com/pat198707/lean-check/blob/b76c24c6fa4b5c8ace89a9394bedd9488a7da06f/check/scratch/C4primeFinal.lean), [CI run](https://github.com/pat198707/lean-check/actions/runs/51810778112) (not in this repo) | closed (stronger assumption) |
+| C5 | Camp 3a assembly from C1–C3 and C4′, so any result will hold only under C4′ (uniform exponent) | pieces: `Basecamp/Camp3/C5_Camp3a.lean` | pieces compiled; step open |
 <!-- STATUS-TABLE:END -->
 
-"compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms.
+"compiled" means: accepted by the Lean kernel in this repository's CI, no `sorry`, no new axioms. C4′ was compiled in
+the separate lean-check repository linked in its row; its file contains the official problem statement unchanged,
+whose own open `main` is the only `sorry` in it, and the C4′ theorem does not depend on it.
 
 ### When C4 counts as closed ("paste route" rule)
 
-Note: the C4 (and C5) rows in the table above mean that the *pieces* published so far compile. The C4
-step itself (the two-point glue, n = 2) is **not closed yet**.
+**Plain C4 is still open; C4′ is closed (25 Dec 2026).** (A) allows a different exponent for each radius:
+`∀ R, ∃ K N`. C4′ assumes one exponent for every radius: `∃ N, ∀ R, ∃ K`. That is a stronger assumption, so
+C4′ is a weaker theorem than C4 and does not close it. C4′ has its own target, fixed before its final proof
+was written (SHA-256 `5d5093f235907ab3174a4e2cd964892d749173f763f8954020734e852e4c7111`), and its file passes
+the three checks below against that target. It fails them against the C4 target, as it should.
 
 The final C4 proof needs about 27 helper definitions. The official reduction format does not allow new
 definitions, so the proof can only compile in a single file that contains the official problem statement
