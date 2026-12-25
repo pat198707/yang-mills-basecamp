@@ -217,8 +217,9 @@ Folder names are file groups, not camp numbers (the camps were renumbered after 
   as `q9b_R1v2_main` in `R12.lean`.
 
 **Honest gaps.** (A) (temperate growth of the continuation near the real edge) is open; it is the
-missing input for boundary-value uniqueness when n ≥ 2 (an obstacle we identified, not a proved equivalence). (B) still needs B3c+, B4 and B5; B4 and B5 are where
-boundary-value uniqueness for n ≥ 2 (under (A)) gets proved. Euclidean uniqueness (`q42_euclid_unique`,
+missing input for boundary-value uniqueness when n ≥ 2 (an obstacle we identified, not a proved equivalence). The pieces
+B3c+ and B4 (B4 for one variable) are compiled. (B) still needs boundary-value uniqueness under (A) for n = 2 (C4) and for n ≥ 3, a proof of P1, and the
+assembly B5; all of these are open. Euclidean uniqueness (`q42_euclid_unique`,
 every n) is proved and is not a gap. `H1` of R2 is the open core of the Millennium problem.
 
 **Versions** (`pins.env`): Lean v4.33.1, Mathlib `0df444a`, through
