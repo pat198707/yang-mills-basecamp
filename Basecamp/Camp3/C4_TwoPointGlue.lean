@@ -38,6 +38,7 @@ theorem hasCompactSupport_ofReal_test {t : ℝ → ℝ} {R : ℝ} (hR : ∀ x, x
     HasCompactSupport (fun x => (t x : ℂ)) :=
   HasCompactSupport.intro isCompact_Icc fun x hx => by rw [hR x hx, Complex.ofReal_zero]
 
+set_option maxHeartbeats 1000000 in
 /-- Packaged: `factorClass`-form time test ⊗ spatial `C_c^∞` test. -/
 theorem prod_test_of_factorClass {t : ℝ → ℝ}
     (ht : ContDiff ℝ ∞ t ∧ ∃ R : ℝ, ∀ x, x ∉ Icc (-R) R → t x = 0)
@@ -45,8 +46,10 @@ theorem prod_test_of_factorClass {t : ℝ → ℝ}
     ContDiff ℝ ∞ (fun p : ℝ × E => (t p.1 : ℂ) * g p.2) ∧
       HasCompactSupport (fun p : ℝ × E => (t p.1 : ℂ) * g p.2) := by
   obtain ⟨hs, R, hR⟩ := ht
-  exact ⟨contDiff_prod_test (contDiff_ofReal_test hs) hg,
-    hasCompactSupport_prod_test (hasCompactSupport_ofReal_test hR) hgc⟩
+  have h1 : ContDiff ℝ ∞ (fun x : ℝ => (t x : ℂ)) := contDiff_ofReal_test hs
+  have h2 : HasCompactSupport (fun x : ℝ => (t x : ℂ)) := hasCompactSupport_ofReal_test hR
+  exact And.intro (contDiff_prod_test (E := E) (t := fun x : ℝ => (t x : ℂ)) h1 hg)
+    (hasCompactSupport_prod_test (E := E) (t := fun x : ℝ => (t x : ℂ)) h2 hgc)
 
 end C4tp
 
